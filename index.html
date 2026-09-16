@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Mesociclo 3 · Fernando Fuentes</title>
+<title>Mesociclo 4 · Fernando Fuentes</title>
 <meta name="theme-color" content="#0f1115">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -85,6 +85,11 @@
   .spec.hl b{color:var(--acc2)}
   .spec.hl{color:var(--acc2)}
 
+  .timerbtn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;
+    background:rgba(160,107,255,.12);border:1px solid var(--acon);color:#c9b0ff;
+    font-size:12.5px;font-weight:700;padding:8px 12px;border-radius:10px;text-decoration:none}
+  .timerbtn:active{background:rgba(160,107,255,.25)}
+
   .sets{margin-top:10px;display:flex;flex-direction:column;gap:7px}
   .setrow{display:grid;grid-template-columns:54px 1fr 1fr;gap:7px;align-items:center}
   .setlbl{font-size:11px;color:var(--dim);font-weight:700}
@@ -130,6 +135,29 @@
   .rmcell input:focus{outline:none;border-color:var(--acc)}
   .rmcell .est{font-size:11px;color:var(--ok);margin-top:5px;text-align:center;font-weight:600}
 
+  /* Calculadora RM */
+  .calc-sum{color:var(--acc2)}
+  .calcrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+  .calcrow label{font-size:10.5px;color:var(--muted);font-weight:700;display:block;text-transform:uppercase;letter-spacing:.3px;margin-bottom:5px}
+  .calcrow input{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:8px;
+    color:var(--txt);font-size:17px;font-weight:700;text-align:center;padding:9px}
+  .calcrow input:focus{outline:none;border-color:var(--acc2)}
+  .calcbtn{width:100%;margin-top:10px;border:none;border-radius:11px;padding:12px;font-size:14px;font-weight:800;
+    background:linear-gradient(135deg,var(--acc),var(--acc2));color:#1a0e06;cursor:pointer}
+  .rmbig{text-align:center;margin-top:14px;padding:14px;background:var(--bg2);border:1px solid var(--acc);border-radius:12px}
+  .rmbig small{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+  .rmbig b{font-size:34px;color:var(--acc2);font-weight:800;line-height:1.2}
+  .pcttable{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .pctrow{display:flex;align-items:center;justify-content:space-between;background:var(--bg2);
+    border:1px solid var(--line);border-radius:9px;padding:8px 11px}
+  .pctlbl{font-size:12px;color:var(--muted);font-weight:700}
+  .pctval{font-size:14px;color:var(--txt);font-weight:800}
+  .pctrow.top{border-color:var(--acc2)}
+  .pctrow.top .pctval{color:var(--acc2)}
+  .calcerr{margin-top:12px;background:rgba(255,107,61,.1);border:1px solid var(--acc);color:#ffb499;
+    border-radius:10px;padding:10px;font-size:13px}
+  .calcnote{font-size:11px;color:var(--dim);margin-top:10px}
+
   .finish{position:fixed;left:0;right:0;bottom:0;z-index:40;
     background:rgba(15,17,21,.92);backdrop-filter:blur(12px);
     border-top:1px solid var(--line);padding:10px 14px max(10px,env(safe-area-inset-bottom))}
@@ -147,7 +175,7 @@
 <header>
   <div class="wrap">
     <div class="htop">
-      <div class="title">Mesociclo 3 — Fuerza en Balance<small>Fernando Fuentes · Prof. Manuel Fernández</small></div>
+      <div class="title">Mesociclo 4 — Fuerza en Balance<small>Fernando Fuentes · Prof. Manuel Fernández</small></div>
       <button class="reset" onclick="resetAll()">Borrar</button>
     </div>
     <div class="pills" id="phasePills"></div>
@@ -156,7 +184,25 @@
   </div>
 </header>
 
-<main class="wrap" id="app"></main>
+<main class="wrap">
+  <!-- Calculadora de RM (estática, global, no depende de la fase) -->
+  <details class="fold" id="calcFold" style="margin-top:12px">
+    <summary><span class="calc-sum">Calculadora de RM y %</span> <span class="ar">›</span></summary>
+    <div class="body">
+      <div class="calcrow">
+        <div><label>Peso levantado (kg)</label>
+          <input id="calcW" type="number" min="0" step="0.5" inputmode="decimal" placeholder="0" onkeydown="if(event.key==='Enter')calcRM()"></div>
+        <div><label>Repeticiones</label>
+          <input id="calcR" type="number" min="1" max="30" step="1" inputmode="numeric" placeholder="0" onkeydown="if(event.key==='Enter')calcRM()"></div>
+      </div>
+      <button class="calcbtn" onclick="calcRM()">Calcular RM</button>
+      <div id="calcOut"></div>
+      <div class="calcnote">Fórmula de Epley: 1RM = Peso × (1 + Reps/30). Es una estimación; la precisión baja con muchas repeticiones.</div>
+    </div>
+  </details>
+
+  <div id="app"></div>
+</main>
 
 <div class="finish">
   <div class="inner">
@@ -168,172 +214,177 @@
 <div class="foot">Tus datos se guardan automáticamente en este dispositivo · Funciona sin conexión</div>
 
 <script>
-/* ============ DATOS DEL MESOCICLO ============ */
-const PCT1 = [
+/* ============ DATOS DEL MESOCICLO 4 ============ */
+// Plantillas de semanas reutilizables (Fuerza por %3RM)
+const PCT1 = [ // Fuerza fase 1
   {s:3,r:'8',p:"3'",i:'70%'},{s:3,r:'6',p:"3'",i:'75%'},
   {s:3,r:'4',p:"3'",i:'80%'},{s:3,r:'8/6/4',p:"3'",i:'70/75/80%'}];
-const PCT2 = [
+const PCT2 = [ // Fuerza fase 2
   {s:3,r:'6',p:"3'",i:'75%'},{s:3,r:'4',p:"3'",i:'80%'},
   {s:3,r:'2',p:"3'",i:'85%'},{s:3,r:'6/4/2',p:"3'",i:'75/80/85%'}];
-const PCT3 = [
+const PCT3 = [ // Fuerza fase 3
   {s:3,r:'5',p:"3'",i:'80%'},{s:3,r:'3',p:"3'",i:'85%'},
   {s:3,r:'1',p:"3'",i:'90%'},{s:3,r:'5/3/1+',p:"3'",i:'80/85/90%'}];
+// Hipertrofia RIR (patrón A: 8 / 8-8-6 / 8-6-6 / 6-6-6)
 const HA = [
   {s:3,r:'8',p:"2'",i:'RIR 3'},{s:3,r:'8/8/6',p:"2'",i:'RIR 3'},
   {s:3,r:'8/6/6',p:"2'",i:'RIR 2'},{s:3,r:'6/6/6',p:"2'",i:'RIR 2'}];
+// Hipertrofia RIR (patrón B: 8 / 8-8-10 / 8-10-10 / 10-10-10)
 const HB = [
   {s:3,r:'8',p:"2'",i:'RIR 3'},{s:3,r:'8/8/10',p:"2'",i:'RIR 3'},
   {s:3,r:'8/10/10',p:"2'",i:'RIR 2'},{s:3,r:'10/10/10',p:"2'",i:'RIR 2'}];
+// AMRAP en todas las semanas
+const HAMRAP = [
+  {s:3,r:'AMRAP',p:"2'",i:'RIR 3'},{s:3,r:'AMRAP',p:"2'",i:'RIR 3'},
+  {s:3,r:'AMRAP',p:"2'",i:'RIR 2'},{s:3,r:'AMRAP',p:"2'",i:'RIR 2'}];
 
 const DATA = {phases:[
-  /* ===== FASE 1 ===== */
-  {name:"Fase 1", inicio:"8/6", fin:"3/7",
+  /* ===================== FASE 1 ===================== */
+  {name:"Fase 1", inicio:"15/9", fin:"10/10",
    rm:[{k:"Back/Front Squat",lift:"110°"},{k:"Bench Press"},{k:"Deadlift Trap Bar"}],
    prep:{
-     A:["Extensión T. con Foam x10","Cook Lift Alternado x5 c/l","Buenos Días con Tutor x10"],
-     B:["909/90 con elevación x5 c/l","Front Plank x10\"","Retracción escapular colgado x10"],
-     C:["Spiderman x5 c/l","Side Plank x10\" c/l","Goblet Squat x5"]},
-   principal:{A:"Rumano con Barra / Trap / Convencional",B:"Bench Press",C:"Atrás / Zercher / Frontal"},
+     A:["Rotación lumbar x5 c/l","Elevación cadera 1 pp con almohadón x5 c/l","Buenos Días KB asimétrico x10"],
+     B:["Push up exc x5 c/l","Vuelo frontal iso con banda x10\"","Retracción escapular colgado x10"],
+     C:["90/90 + Inclinación x5 c/l","Side Plank con banda x10\" c/l","Roll Out Squat con banda x5","Bottom up con KB 15\""]},
+   principal:{A:"Rumano con Barra / Trap / Convencional",B:"Bench Press",C:"Sentadilla Landmine"},
    sessions:{
     A:[
      {b:"Bloque de Fuerza",c:"fuerza",ex:[{l:"A",n:"Peso Muerto Convencional con Trap Bar",t:"pct",w:PCT1}]},
      {b:"Hipertrofia 1",c:"hip",ex:[
-       {l:"B",n:"Sentadilla Skater al Step, asistida de ser necesario",t:"rir",w:HA},
-       {l:"B1",n:"Press banco inclinado con mancuernas (fase exc. 4\")",t:"rir",w:HA}]},
+       {l:"B",n:"Sentadilla búlgara con agarre contralateral (sobrecarga progresiva)",t:"rir",w:HA},
+       {l:"B1",n:"Push Press Landmine",t:"rir",w:HA}]},
      {b:"Hipertrofia 2",c:"hip",ex:[
-       {l:"C",n:"Remo a 1 brazo con banda en posición dividida suspendida",t:"rir",w:HA},
-       {l:"C1",n:"Dead Bug con banda + piernas alternando",t:"rir",w:[
-         {s:3,r:'6',p:"2'",i:'RIR 3'},{s:3,r:'6/8/8',p:"2'",i:'RIR 3'},
-         {s:3,r:'8',p:"2'",i:'RIR 2'},{s:3,r:'8/8/10',p:"2'",i:'RIR 2'}]}]},
-     {b:"Acondicionamiento Físico",c:"acon",ex:[
-       {l:"D",n:"Deadlift Iso push 10\" + Aterrizajes a 1 pp desde step",t:"kg",w:[
-         {s:3,r:'6'},{s:3,r:'6'},{s:4,r:'6'},{s:4,r:'6'}]}]}],
+       {l:"C",n:"Remo a 1 brazo en 3 apoyos, sobrecarga progresiva (aumentar pesos)",t:"rir",w:HA},
+       {l:"C1",n:"Hollow con disco en manos",t:"rir",w:HAMRAP}]},
+     {b:"Acondicionamiento Físico — EMOM",c:"acon",ex:[
+       {l:"D",n:"Sentadilla con Salto + Plancha Dinámica",t:"hiit",tm:true,w:[
+         {s:4,r:'10'},{s:5,r:'10'},{s:6,r:'10'},{s:7,r:'10'}]}]}],
     B:[
-     {b:"Bloque de Fuerza",c:"fuerza",ex:[{l:"A",n:"Press Banco Plano",t:"pct",w:PCT1}]},
+     {b:"Bloque de Fuerza",c:"fuerza",ex:[{l:"A",n:"Press Banco Plano + movilidad rotación ext. con bastón",t:"pct",w:PCT1}]},
      {b:"Hipertrofia 1",c:"hip",ex:[
-       {l:"B",n:"Remo desde plancha frontal con banda",t:"rir",w:[
+       {l:"B",n:"Chin up",t:"rir",w:[
          {s:3,r:'6/4/2',p:"2'",i:'RIR 3'},{s:3,r:'6/4/4',p:"2'",i:'RIR 3'},
          {s:3,r:'6/6/4',p:"2'",i:'RIR 2'},{s:3,r:'6/6/6',p:"2'",i:'RIR 2'}]},
-       {l:"B1",n:"Peso muerto rumano con barra",t:"rir",w:HA}]},
+       {l:"B1",n:"Buenos días asimétrico, toma zercher",t:"rir",w:HA}]},
      {b:"Hipertrofia 2",c:"hip",ex:[
-       {l:"C",n:"Subida al cajón con elevación de pierna, sobrecarga progresiva",t:"rir",w:HA},
+       {l:"C",n:"Subida al cajón + elevación de pierna asistido",t:"rir",w:HA},
        {l:"C1",n:"Rotaciones con disco en posición dividida",t:"rir",w:[
          {s:3,r:'8',p:"2'",i:'RIR 3'},{s:3,r:'8/8/10',p:"2'",i:'RIR 3'},
          {s:3,r:'8/10/10',p:"2'",i:'RIR 2'},{s:3,r:'10',p:"2'",i:'RIR 2'}]}]},
-     {b:"Hipertrofia 3",c:"hip",ex:[
-       {l:"D",n:"Vuelos laterales + Vuelo frontal con Mancuerna + Curl de bíceps con Barra",t:"kg",w:[
-         {s:2,r:'AMRAP'},{s:2,r:'AMRAP'},{s:3,r:'AMRAP'},{s:3,r:'AMRAP'}]}]}],
+     {b:"Acondicionamiento Físico — AMRAP",c:"acon",ex:[
+       {l:"D",n:"Vuelos laterales + Saltos a la soga + Escalera de coordinación + Caminata estocada bilateral",t:"hiit",tm:true,w:[
+         {s:"5'",r:'8'},{s:"6'",r:'8'},{s:"7'",r:'10'},{s:"8'",r:'10'}]}]}],
     C:[
-     {b:"Bloque de Fuerza",c:"fuerza",ex:[{l:"A",n:"Sentadilla Barra Atrás",t:"pct",w:PCT1}]},
+     {b:"Bloque de Fuerza",c:"fuerza",ex:[{l:"A",n:"Sentadilla Barra Atrás + Rotación tibial con banda y KB",t:"pct",w:PCT1}]},
      {b:"Hipertrofia 1",c:"hip",ex:[
-       {l:"B",n:"Remo con barra en posición bisagra",t:"rir",w:HA},
-       {l:"B1",n:"Elevación de cadera a 1 pierna con disco + 8\" Iso hold",t:"rir",w:HA}]},
+       {l:"B",n:"Remo con barra tumbado",t:"rir",w:HA},
+       {l:"B1",n:"Elevación de cadera con Barra",t:"rir",w:HA}]},
      {b:"Hipertrofia 2",c:"hip",ex:[
-       {l:"C",n:"Press Militar con mancuernas",t:"rir",w:[
+       {l:"C",n:"Push up en 3 tiempos + lastre si sale bien",t:"rir",w:[
          {s:3,r:'6',p:"2'",i:'RIR 3'},{s:3,r:'6/6/8',p:"2'",i:'RIR 3'},
          {s:3,r:'6/8/8',p:"2'",i:'RIR 2'},{s:3,r:'8',p:"2'",i:'RIR 2'}]},
-       {l:"C1",n:"Plancha Frontal con pull push de KB",t:"rir",w:[
-         {s:3,r:'6',p:"2'",i:'RIR 3'},{s:3,r:'6/6/8',p:"2'",i:'RIR 3'},
-         {s:3,r:'6/8/8',p:"2'",i:'RIR 2'},{s:3,r:'8',p:"2'",i:'RIR 2'}]}]},
-     {b:"Hipertrofia 3",c:"hip",ex:[
-       {l:"D",n:"Extensiones Tríceps con Banda + Reverse Hyper con banda + Elevación de gemelos al step",t:"kg",w:[
-         {s:2,r:'12'},{s:2,r:'12'},{s:3,r:'10'},{s:3,r:'10'}]}]}]
+       {l:"C1",n:"Dead Bug con banda + T-band en piernas",t:"rir",w:HAMRAP}]},
+     {b:"Acondicionamiento Físico — HIIT",c:"acon",ex:[
+       {l:"D",n:"Subidas al Step 4 tiempos + Plancha con caminata a carpa",t:"hiit",tm:true,w:[
+         {s:"4'",r:'15\" trabajo',p:'15\" pausa',i:'RPE 7'},{s:"4'",r:'15\" trabajo',p:'15\" pausa',i:'RPE 7'},
+         {s:"5'",r:'20\" trabajo',p:'10\" pausa',i:'RPE 8'},{s:"5'",r:'20\" trabajo',p:'10\" pausa',i:'RPE 8'}]}]}]
    }},
-  /* ===== FASE 2 ===== */
-  {name:"Fase 2", inicio:"6/7", fin:"31/7",
+  /* ===================== FASE 2 ===================== */
+  {name:"Fase 2", inicio:"", fin:"",
    rm:[{k:"Back/Front Squat"},{k:"Bench Press"},{k:"Deadlift Trap Bar"}],
    prep:{
-     A:["90/90 x5 c/l","Cook Lift Iso x10\" c/l","Buenos Días con KB x10"],
-     B:["Hip Wall x5 c/l","Push Up 3\" exc x5 c/l","Press Cubano x5"],
-     C:["Vuelta al Mundo x5 c/l","Side Plank Clamshell x10 c/l","Goblet Squat 1½ x5"]},
-   principal:{A:"Deadlift con Barra",B:"Bench Press",C:"Sentadilla Atrás"},
+     A:["Elevación de pierna recta x5 c/l","Cook Lift Iso x10\" c/l","Rumano con barra x10"],
+     B:["Vuelta al Mundo con KB x5 c/l","Push Up 3\" exc x5 c/l","Press Cubano x5"],
+     C:["Hip Wall abductor x5 c/l","Side Plank Clamshell con banda x10\" c/l","Movilidad Sumo x5"]},
+   principal:{A:"Deadlift con Barra",B:"Bench Press",C:"Sentadilla Landmine"},
    sessions:{
     A:[
      {b:"Bloque de Fuerza",c:"fuerza",ex:[{l:"A",n:"Peso Muerto convencional con Trap Bar",t:"pct",w:PCT2}]},
      {b:"Hipertrofia 1",c:"hip",ex:[
-       {l:"B",n:"Split Squat con déficit + 3\" iso hold",t:"rir",w:HB},
-       {l:"B1",n:"Push Press a 1 brazo con mancuerna",t:"rir",w:HB}]},
+       {l:"B",n:"Sentadilla búlgara bilateral + 3\" iso hold",t:"rir",w:HB},
+       {l:"B1",n:"Press Militar con barra",t:"rir",w:HB}]},
      {b:"Hipertrofia 2",c:"hip",ex:[
-       {l:"C",n:"Rack Chin",t:"rir",w:HB},
-       {l:"C1",n:"Plancha dinámica con mancuerna",t:"rir",w:HB}]},
+       {l:"C",n:"Remo Gorila con KB",t:"rir",w:HB},
+       {l:"C1",n:"Bear crawl con desplante y tracción con banda",t:"rir",w:HB}]},
      {b:"Acondicionamiento Físico — EMOM",c:"acon",ex:[
-       {l:"D",n:"Sentadilla + Lanzamiento",t:"kg",w:[
-         {s:5,r:'10'},{s:5,r:'10'},{s:6,r:'12'},{s:6,r:'12'}]}]}],
+       {l:"D",n:"Baby burpee + Curl Martillo + Trineo con cajón 20 mts",t:"hiit",tm:true,w:[
+         {s:5,r:'10 + 6'},{s:6,r:'10 + 8'},{s:7,r:'12 + 6'},{s:8,r:'12 + 8'}]}]}],
     B:[
-     {b:"Bloque de Fuerza",c:"fuerza",ex:[{l:"A",n:"Press Banco Plano",t:"pct",w:PCT2}]},
+     {b:"Bloque de Fuerza",c:"fuerza",ex:[{l:"A",n:"Press Banco Plano + Movilidad Dorsal con rolo",t:"pct",w:PCT2}]},
      {b:"Hipertrofia 1",c:"hip",ex:[
-       {l:"B",n:"Chin up asistido (si sale bien, sin banda)",t:"rir",w:[
+       {l:"B",n:"Remo invertido con piernas elevadas, fase exc. 3\"",t:"rir",w:[
          {s:3,r:'6/4/2',p:"2'",i:'RIR 3'},{s:3,r:'6/4/2',p:"2'",i:'RIR 3'},
          {s:3,r:'6/4/2',p:"2'",i:'RIR 2'},{s:3,r:'6/4/2',p:"2'",i:'RIR 2'}]},
-       {l:"B1",n:"Peso muerto asimétrico con Trap Bar",t:"rir",w:HB}]},
+       {l:"B1",n:"Peso muerto asimétrico con Trap Bar (sobrecarga progresiva ascendente)",t:"rir",w:HB}]},
      {b:"Hipertrofia 2",c:"hip",ex:[
-       {l:"C",n:"Sentadilla con talones elevados goblet",t:"rir",w:HB},
-       {l:"C1",n:"Press Pall Off + bisagra de cadera",t:"rir",w:HB}]},
-     {b:"Acondicionamiento Físico",c:"acon",ex:[
-       {l:"D",n:"Skipping Lateral con Conos + Sprint Resistido",t:"kg",w:[
-         {s:3,r:'4 pasadas c/l + 15\"'},{s:3,r:'5 c/l + 20\"'},
-         {s:3,r:'6 c/l + 25\"'},{s:3,r:'6 c/l + 30\"'}]}]}],
+       {l:"C",n:"Sentadilla pistol con TRX",t:"rir",w:HB},
+       {l:"C1",n:"Press Pall Off a 1 brazo",t:"rir",w:HAMRAP}]},
+     {b:"Acondicionamiento Físico — AMRAP",c:"acon",ex:[
+       {l:"D",n:"Tríceps con banda + Saltos a la soga + Escalera de coordinación + Caminata granjero doble",t:"hiit",tm:true,w:[
+         {s:"5'",r:'8'},{s:"6'",r:'8'},{s:"7'",r:'10'},{s:"8'",r:'10'}]}]}],
     C:[
-     {b:"Bloque de Fuerza",c:"fuerza",ex:[{l:"A",n:"Back Squat",t:"pct",w:PCT2}]},
+     {b:"Bloque de Fuerza",c:"fuerza",ex:[{l:"A",n:"Sentadilla Back Squat",t:"pct",w:PCT2}]},
      {b:"Hipertrofia 1",c:"hip",ex:[
-       {l:"B",n:"Remo invertido + pierna elevada",t:"rir",w:HB},
-       {l:"B1",n:"Hip Thrust a 1 pp",t:"rir",w:HB}]},
+       {l:"B",n:"Chin up desde cajón, fase excéntrica 5\"",t:"rir",w:HB},
+       {l:"B1",n:"Hip Thrust B-stance con Barra",t:"rir",w:HB}]},
      {b:"Hipertrofia 2",c:"hip",ex:[
-       {l:"C",n:"Press banco inclinado con barra",t:"rir",w:HB},
-       {l:"C1",n:"Dead Bug con disco en manos y banda en punta de pies",t:"rir",w:HB}]},
-     {b:"Hipertrofia 3",c:"hip",ex:[
-       {l:"D",n:"Vuelos frontales iso dynamic + Sprint con banda en cadera (4 pasadas sem 1-2, 5 sem 3-4)",t:"kg",w:[
-         {s:2,r:'10'},{s:2,r:'10'},{s:3,r:'12'},{s:3,r:'12'}]}]}]
+       {l:"C",n:"Push Up + Disco en espalda (revisar volumen)",t:"rir",w:[
+         {s:3,r:'5/3/1',p:"2'",i:'RIR 3'},{s:3,r:'5/3/3',p:"2'",i:'RIR 3'},
+         {s:3,r:'5/5/3',p:"2'",i:'RIR 2'},{s:3,r:'5/5/5',p:"2'",i:'RIR 2'}]},
+       {l:"C1",n:"Dead bug con banda, iso hold",t:"rir",w:[
+         {s:3,r:'15\"',p:"2'",i:'RIR 3'},{s:3,r:'20\"',p:"2'",i:'RIR 3'},
+         {s:3,r:'25\"',p:"2'",i:'RIR 2'},{s:3,r:'30\"',p:"2'",i:'RIR 2'}]}]},
+     {b:"Acondicionamiento Físico",c:"acon",ex:[
+       {l:"D",n:"Sprint con conos y COD",t:"hiit",tm:true,w:[
+         {s:"5 series",r:'1:30\" pausa',i:'RIR 1'},{s:"5 series",r:'1:30\" pausa',i:'RIR 1'},
+         {s:"6 series",r:'1:30\" pausa',i:'RIR 1'},{s:"6 series",r:'1:30\" pausa',i:'RIR 1'}]}]}]
    }},
-  /* ===== FASE 3 ===== */
+  /* ===================== FASE 3 ===================== */
   {name:"Fase 3", inicio:"", fin:"",
    rm:[{k:"Back/Front Squat"},{k:"Bench Press"},{k:"Deadlift Trap Bar"}],
    prep:{
-     A:["Extensión T. con Foam x10","Cook Lift Iso x10\" c/l","RNT Deadlift x10"],
-     B:["Hip Wall x5 c/l","Roll Plank x5 c/l","Halo con KB + Press x5"],
-     C:["Rock Back x10","Side Plank x10\" c/l","Goblet Squat Paused + Tobillo x5"]},
+     A:["Flexo extensión con punta de pie x10","Rotación lumbar x10 c/l","Aproximación con Trap x10"],
+     B:["Vuelos con banda, fase exc. 3\" x5 c/l","Roll Plank con rollo x5 c/l","Halo con KB + Press x5"],
+     C:["Rock Back x10","Lock Side Clam x10 c/l","Movilidad tobillo con step y bastón x5"]},
    principal:{A:"Rumano con Barra / Trap / Convencional",B:"Bench Press",C:"Back Squat"},
    sessions:{
     A:[
      {b:"Bloque de Fuerza",c:"fuerza",ex:[{l:"A",n:"Peso Muerto convencional con barra",t:"pct",w:PCT3}]},
      {b:"Hipertrofia 1",c:"hip",ex:[
-       {l:"B",n:"Split Squat Zercher",t:"rir",w:HA},
+       {l:"B",n:"Pistol Squat con TRX",t:"rir",w:HA},
        {l:"B1",n:"Push Press con barra",t:"rir",w:HA}]},
      {b:"Hipertrofia 2",c:"hip",ex:[
        {l:"C",n:"Remo Renegado",t:"rir",w:HA},
        {l:"C1",n:"Dead Bug disociado con T-band + mancuernas",t:"rir",w:HB}]},
-     {b:"Acondicionamiento Físico — HIIT",c:"acon",ex:[
-       {l:"D",n:"Sentadilla ¼ + Lanzamiento",t:"hiit",w:[
-         {s:"4'",r:'18\" trabajo / 12\" pausa',i:'RPE 7'},{s:"4'",r:'18\" / 12\"',i:'RPE 7'},
-         {s:"4'",r:'18\" / 12\"',i:'RPE 8'},{s:"4'",r:'18\" / 12\"',i:'RPE 8'}]}]}],
+     {b:"Acondicionamiento Físico — EMOM",c:"acon",ex:[
+       {l:"D",n:"Kettlebell Swing + Squat Jump",t:"hiit",tm:true,w:[
+         {s:4,r:'8'},{s:4,r:'8'},{s:5,r:'10'},{s:5,r:'10'}]}]}],
     B:[
-     {b:"Bloque de Fuerza",c:"fuerza",ex:[{l:"A",n:"Press Banco Plano",t:"pct",w:PCT3}]},
+     {b:"Bloque de Fuerza",c:"fuerza",ex:[{l:"A",n:"Press Banco Plano + Rotación int. y ext. con banda",t:"pct",w:PCT3}]},
      {b:"Hipertrofia 1",c:"hip",ex:[
-       {l:"B",n:"Push Up con lastre",t:"rir",w:[
+       {l:"B",n:"Chin up al TRX + Iso hold 3\"",t:"rir",w:[
          {s:3,r:'6/4/2',p:"2'",i:'RIR 3'},{s:3,r:'6/4/2',p:"2'",i:'RIR 3'},
          {s:3,r:'6/4/2',p:"2'",i:'RIR 2'},{s:3,r:'6/4/2',p:"2'",i:'RIR 2'}]},
-       {l:"B1",n:"Peso Muerto a 1 pierna Landmine",t:"rir",w:HA}]},
+       {l:"B1",n:"Peso Muerto a 1 pierna con KB",t:"rir",w:HA}]},
      {b:"Hipertrofia 2",c:"hip",ex:[
-       {l:"C",n:"Sentadilla Thruster con Mancuerna",t:"rir",w:HA},
-       {l:"C1",n:"Plancha anti-rotación con lastre",t:"rir",w:[
-         {s:3,r:'AMRAP',p:"2'",i:'RIR 3'},{s:3,r:'AMRAP',p:"2'",i:'RIR 3'},
-         {s:3,r:'AMRAP',p:"2'",i:'RIR 2'},{s:3,r:'AMRAP',p:"2'",i:'RIR 2'}]}]},
+       {l:"C",n:"Sentadilla Frontal con Barra",t:"rir",w:HA},
+       {l:"C1",n:"Plancha anti-rotación con lastre",t:"rir",w:HAMRAP}]},
      {b:"Acondicionamiento Físico — HIIT",c:"acon",ex:[
-       {l:"D",n:"Plancha Escalador + Pogo Jumps",t:"hiit",w:[
-         {s:"4'",r:'18\" trabajo / 12\" pausa',i:'RPE 7'},{s:"4'",r:'18\" / 12\"',i:'RPE 7'},
-         {s:"4'",r:'18\" / 12\"',i:'RPE 8'},{s:"4'",r:'18\" / 12\"',i:'RPE 8'}]}]}],
+       {l:"D",n:"Slam ball + Push press con mancuernas",t:"hiit",tm:true,w:[
+         {s:"4'",r:'15\" trabajo',p:'15\" pausa',i:'RPE 7'},{s:"4'",r:'15\" trabajo',p:'15\" pausa',i:'RPE 7'},
+         {s:"5'",r:'20\" trabajo',p:'10\" pausa',i:'RPE 8'},{s:"5'",r:'20\" trabajo',p:'10\" pausa',i:'RPE 8'}]}]}],
     C:[
-     {b:"Bloque de Fuerza",c:"fuerza",ex:[{l:"A",n:"Back Squat",t:"pct",w:PCT3}]},
+     {b:"Bloque de Fuerza",c:"fuerza",ex:[{l:"A",n:"Sentadilla Barra Atrás + Abducción isométrica con banda 10\"",t:"pct",w:PCT3}]},
      {b:"Hipertrofia 1",c:"hip",ex:[
-       {l:"B",n:"Remo Tumbado con mancuernas",t:"rir",w:HA},
-       {l:"B1",n:"Hip Thrust a 1 pp con KB",t:"rir",w:HA}]},
+       {l:"B",n:"Remo tumbado con barra + iso hold 4\"",t:"rir",w:HA},
+       {l:"B1",n:"Hip Thrust a 1 pp con Banda",t:"rir",w:HA}]},
      {b:"Hipertrofia 2",c:"hip",ex:[
-       {l:"C",n:"Push press landmine a 2 bb",t:"rir",w:[
+       {l:"C",n:"Push up fase excéntrica 4\" con lastre",t:"rir",w:[
          {s:3,r:'6',p:"2'",i:'RIR 3'},{s:3,r:'6/6/8',p:"2'",i:'RIR 3'},
          {s:3,r:'6/8/8',p:"2'",i:'RIR 2'},{s:3,r:'8',p:"2'",i:'RIR 2'}]},
-       {l:"C1",n:"Bajos colgado con piernas a 90°",t:"rir",w:[
-         {s:3,r:'5/3/3',p:"2'",i:'RIR 3'},{s:3,r:'5/5/3',p:"2'",i:'RIR 3'},
-         {s:3,r:'5',p:"2'",i:'RIR 2'},{s:3,r:'5/5/7',p:"2'",i:'RIR 2'}]}]},
+       {l:"C1",n:"Bird dog con banda a pared",t:"rir",w:[
+         {s:3,r:'6',p:"2'",i:'RIR 3'},{s:3,r:'6/6/8',p:"2'",i:'RIR 3'},
+         {s:3,r:'6/8/8',p:"2'",i:'RIR 2'},{s:3,r:'8',p:"2'",i:'RIR 2'}]}]},
      {b:"Hipertrofia 3",c:"hip",ex:[
        {l:"D",n:"Vuelos Frontales Iso Dynamic + Curl Martillo bíceps con mancuernas",t:"kg",w:[
          {s:2,r:'8-10',p:"2'"},{s:2,r:'8-10',p:"2'"},{s:2,r:'8-10',p:"2'"},{s:2,r:'8-10',p:"2'"}]}]}]
@@ -344,7 +395,8 @@ const DATA = {phases:[
 function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
-let store = JSON.parse(lsGet('meso3') || '{}');
+const STORE_KEY='meso4';
+let store = JSON.parse(lsGet(STORE_KEY) || '{}');
 if(!store.log) store.log = {};
 if(!store.notes) store.notes = {};
 if(!store.rm) store.rm = {};
@@ -353,10 +405,11 @@ let cur = {p:store.nav.p ?? 0, s:store.nav.s ?? 'A', w:store.nav.w ?? 0};
 
 function save(){
   store.nav = cur;
-  lsSet('meso3', JSON.stringify(store));
+  lsSet(STORE_KEY, JSON.stringify(store));
   const t=document.getElementById('savedTag'); t.classList.add('show');
   clearTimeout(window._st); window._st=setTimeout(()=>t.classList.remove('show'),1100);
 }
+function scrollTop(){ window.scrollTo({top:0}); }
 
 /* ============ NAV ============ */
 function renderNav(){
@@ -369,9 +422,10 @@ function renderNav(){
   document.getElementById('weekSeg').innerHTML = [0,1,2,3].map(w=>
     `<button class="${w===cur.w?'on':''}" onclick="setWeek(${w})">Sem ${w+1}</button>`).join('');
 }
-function setPhase(i){cur.p=i;render();}
-function setSession(s){cur.s=s;render();}
-function setWeek(w){cur.w=w;render();}
+// Cambiar de fase/sesión/semana SÍ sube al inicio; marcar completo NO.
+function setPhase(i){cur.p=i;render();scrollTop();}
+function setSession(s){cur.s=s;render();scrollTop();}
+function setWeek(w){cur.w=w;render();scrollTop();}
 
 /* ============ BODY ============ */
 const escH = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -406,7 +460,7 @@ function render(){
   let total=0, done=0;
   blocks.forEach(bl=>bl.ex.forEach(e=>{total++; if((store.log[`${cur.p}-${cur.s}-${cur.w}-${e.l}`]||{}).done) done++;}));
   const pctNum = total? Math.round(done/total*100):0;
-  html += `<div class="dayhead"><h2>Fase ${cur.p+1} · Sesión ${cur.s} · Semana ${cur.w+1}</h2><span class="pct">${done}/${total} · ${pctNum}%</span></div>
+  html += `<div class="dayhead"><h2>${ph.name} · Sesión ${cur.s} · Semana ${cur.w+1}</h2><span class="pct">${done}/${total} · ${pctNum}%</span></div>
     <div class="pbar"><i style="width:${pctNum}%"></i></div>`;
 
   blocks.forEach(bl=>{
@@ -426,6 +480,7 @@ function render(){
           ${wk.p?`<span class="spec">Pausa <b>${escH(wk.p)}</b></span>`:''}
           ${wk.i?`<span class="spec hl"><b>${escH(wk.i)}</b></span>`:''}
         </div>
+        ${e.tm?`<a class="timerbtn" href="https://timer.crosshero.com/" target="_blank" rel="noopener noreferrer">⏱ Abrir Timer</a>`:''}
         ${renderLog(e,wk,lg)}
         <button class="notes-tog ${note?'has-note':''}" onclick="toggleNotes('${e.l}')">
           <span class="ic">✎</span> ${note?'Nota de ejecución •':'Agregar nota de ejecución'}</button>
@@ -445,14 +500,13 @@ function render(){
   fb.classList.toggle('complete', dayDone);
 
   save();
-  window.scrollTo({top:0});
 }
 
 function renderLog(e,wk,lg){
   if(e.t==='hiit'){
     const v=(lg.sets[0]||{}).kg||'';
-    return `<div class="single"><div class="hd" style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px">Carga / notas del intervalo</div>
-      <input class="ipt" style="text-align:left" placeholder="Ej: 24 kg · RPE 7" value="${escH(v)}" oninput="setSet('${e.l}',0,'kg',this.value)"></div>`;
+    return `<div class="single"><div class="hd" style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px">Carga / notas del bloque</div>
+      <input class="ipt" style="text-align:left" placeholder="Ej: 24 kg · rondas completadas" value="${escH(v)}" oninput="setSet('${e.l}',0,'kg',this.value)"></div>`;
   }
   let n = parseInt(wk.s); if(isNaN(n)) n=3; if(n<1) n=1; if(n>6) n=6;
   const parts = String(wk.r).includes('/') ? String(wk.r).split('/').map(x=>x.trim()) : null;
@@ -468,6 +522,31 @@ function renderLog(e,wk,lg){
     </div>`;
   }
   return `<div class="sets"><div class="setrow"><span></span><span class="hd">Peso</span><span class="hd">Reps</span></div>${rows}</div>`;
+}
+
+/* ============ CALCULADORA DE RM ============ */
+function calcRM(){
+  const w=parseFloat(document.getElementById('calcW').value);
+  const r=parseInt(document.getElementById('calcR').value,10);
+  const out=document.getElementById('calcOut');
+  // Validación: números positivos, sin letras
+  if(isNaN(w)||w<=0||isNaN(r)||r<=0){
+    out.innerHTML='<div class="calcerr">Ingresá un peso y unas repeticiones válidos (números positivos).</div>';
+    return;
+  }
+  if(r>30){
+    out.innerHTML='<div class="calcerr">Con más de 30 repeticiones la fórmula pierde precisión. Usá 30 o menos.</div>';
+    return;
+  }
+  // Fórmula de Epley
+  const rm = w * (1 + r/30);
+  const rmR = Math.round(rm);
+  const pcts=[100,95,90,85,80,75,70,65,60,50];
+  const rows=pcts.map(p=>{
+    const kg = Math.round(rm*p/100);
+    return `<div class="pctrow ${p===100?'top':''}"><span class="pctlbl">${p}%</span><span class="pctval">${kg} kg</span></div>`;
+  }).join('');
+  out.innerHTML=`<div class="rmbig"><small>1RM estimado</small><b>${rmR} kg</b></div><div class="pcttable">${rows}</div>`;
 }
 
 /* ============ ACCIONES ============ */
@@ -487,7 +566,7 @@ function toggleDayComplete(){
 }
 function resetAll(){
   if(confirm('¿Borrar todo tu progreso, notas y RM guardados? Esta acción no se puede deshacer.')){
-    lsDel('meso3');
+    lsDel(STORE_KEY);
     store={log:{},notes:{},rm:{},nav:{p:0,s:'A',w:0}};
     cur={p:0,s:'A',w:0}; render();
   }
