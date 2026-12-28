@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Mesociclo 4 · Fernando Fuentes</title>
+<title>Mesociclo 5 · Fernando Fuentes</title>
 <meta name="theme-color" content="#0f1115">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -161,12 +161,27 @@
   .finish{position:fixed;left:0;right:0;bottom:0;z-index:40;
     background:rgba(15,17,21,.92);backdrop-filter:blur(12px);
     border-top:1px solid var(--line);padding:10px 14px max(10px,env(safe-area-inset-bottom))}
-  .finish .inner{max-width:640px;margin:0 auto;display:flex;gap:10px;align-items:center}
-  .fbtn{flex:1;border:none;border-radius:12px;padding:13px;font-size:14px;font-weight:800;
+  .finish .inner{max-width:640px;margin:0 auto;display:flex;gap:10px;align-items:stretch}
+  .fbtn{flex:1;border:none;border-radius:12px;padding:8px;font-size:14px;font-weight:800;
     background:linear-gradient(135deg,var(--acc),var(--acc2));color:#1a0e06}
   .fbtn.complete{background:var(--ok);color:#06281d}
   .savedtag{font-size:11px;color:var(--ok);opacity:0;transition:opacity .3s}
   .savedtag.show{opacity:1}
+
+  .savedtag{position:absolute;right:16px;top:-22px;pointer-events:none}
+  .hbtns{display:flex;gap:6px;flex:none}
+  .plansel{background:var(--bg2);border:1px solid var(--line);color:var(--txt);font-size:12px;
+    font-weight:700;padding:5px 6px;border-radius:9px}
+  .setlbl small{display:block;color:var(--acc2);font-weight:600;font-size:10px}
+  .setlbl .ast{color:var(--acc2);font-size:14px}
+
+  /* Cronómetro de pausas */
+  .restbtn{flex:1;border:1px solid var(--line);border-radius:12px;padding:5px 8px;background:var(--card2);
+    color:var(--txt);font-family:inherit;line-height:1.2;cursor:pointer}
+  .restbtn b{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+  .restbtn small{display:block;font-size:11px;color:var(--muted);font-weight:600}
+  .restbtn.run{border-color:var(--acon);background:#33264f}
+  .restbtn.run small{color:#d9c8ff}
 
   .foot{text-align:center;color:var(--dim);font-size:11px;padding:16px 0 4px;line-height:1.6}
 </style>
@@ -175,8 +190,9 @@
 <header>
   <div class="wrap">
     <div class="htop">
-      <div class="title">Mesociclo 4 — Fuerza en Balance<small>Fernando Fuentes · Prof. Manuel Fernández</small></div>
-      <button class="reset" onclick="resetAll()">Borrar</button>
+      <div class="title"><span id="planTitle">Mesociclo 5</span><small>Fuerza en Balance</small></div>
+      <div class="hbtns"><select class="plansel" id="planSel" aria-label="Elegir mesociclo" onchange="setPlan(this.value)"></select>
+      <button class="reset" onclick="resetAll()">Borrar</button></div>
     </div>
     <div class="pills" id="phasePills"></div>
     <div class="row2"><div class="seg" id="sessionSeg"></div></div>
@@ -207,6 +223,7 @@
 <div class="finish">
   <div class="inner">
     <span class="savedtag" id="savedTag">Guardado ✓</span>
+    <button class="restbtn" id="restBtn" onclick="toggleRest()"><b id="restTime">0:00</b><small id="restLbl">Iniciar pausa</small></button>
     <button class="fbtn" id="finishBtn" onclick="toggleDayComplete()">Marcar día completo</button>
   </div>
 </div>
@@ -214,7 +231,7 @@
 <div class="foot">Tus datos se guardan automáticamente en este dispositivo · Funciona sin conexión</div>
 
 <script>
-/* ============ DATOS DEL MESOCICLO 4 ============ */
+/* ============ DATOS DE LOS PLANES ============ */
 // Plantillas de semanas reutilizables (Fuerza por %3RM)
 const PCT1 = [ // Fuerza fase 1
   {s:3,r:'8',p:"3'",i:'70%'},{s:3,r:'6',p:"3'",i:'75%'},
@@ -238,7 +255,8 @@ const HAMRAP = [
   {s:3,r:'AMRAP',p:"2'",i:'RIR 3'},{s:3,r:'AMRAP',p:"2'",i:'RIR 3'},
   {s:3,r:'AMRAP',p:"2'",i:'RIR 2'},{s:3,r:'AMRAP',p:"2'",i:'RIR 2'}];
 
-const DATA = {phases:[
+/* ############### MESOCICLO 4 ############### */
+const MESO4 = {phases:[
   /* ===================== FASE 1 ===================== */
   {name:"Fase 1", inicio:"15/9", fin:"10/10",
    rm:[{k:"Back/Front Squat",lift:"110°"},{k:"Bench Press"},{k:"Deadlift Trap Bar"}],
@@ -256,7 +274,7 @@ const DATA = {phases:[
      {b:"Hipertrofia 2",c:"hip",ex:[
        {l:"C",n:"Remo a 1 brazo en 3 apoyos, sobrecarga progresiva (aumentar pesos)",t:"rir",w:HA},
        {l:"C1",n:"Hollow con disco en manos",t:"rir",w:HAMRAP}]},
-     {b:"Acondicionamiento Físico — EMOM",c:"acon",ex:[
+     {b:"Acondicionamiento Físico · EMOM",c:"acon",ex:[
        {l:"D",n:"Sentadilla con Salto + Plancha Dinámica",t:"hiit",tm:true,w:[
          {s:4,r:'10'},{s:5,r:'10'},{s:6,r:'10'},{s:7,r:'10'}]}]}],
     B:[
@@ -271,7 +289,7 @@ const DATA = {phases:[
        {l:"C1",n:"Rotaciones con disco en posición dividida",t:"rir",w:[
          {s:3,r:'8',p:"2'",i:'RIR 3'},{s:3,r:'8/8/10',p:"2'",i:'RIR 3'},
          {s:3,r:'8/10/10',p:"2'",i:'RIR 2'},{s:3,r:'10',p:"2'",i:'RIR 2'}]}]},
-     {b:"Acondicionamiento Físico — AMRAP",c:"acon",ex:[
+     {b:"Acondicionamiento Físico · AMRAP",c:"acon",ex:[
        {l:"D",n:"Vuelos laterales + Saltos a la soga + Escalera de coordinación + Caminata estocada bilateral",t:"hiit",tm:true,w:[
          {s:"5'",r:'8'},{s:"6'",r:'8'},{s:"7'",r:'10'},{s:"8'",r:'10'}]}]}],
     C:[
@@ -284,7 +302,7 @@ const DATA = {phases:[
          {s:3,r:'6',p:"2'",i:'RIR 3'},{s:3,r:'6/6/8',p:"2'",i:'RIR 3'},
          {s:3,r:'6/8/8',p:"2'",i:'RIR 2'},{s:3,r:'8',p:"2'",i:'RIR 2'}]},
        {l:"C1",n:"Dead Bug con banda + T-band en piernas",t:"rir",w:HAMRAP}]},
-     {b:"Acondicionamiento Físico — HIIT",c:"acon",ex:[
+     {b:"Acondicionamiento Físico · HIIT",c:"acon",ex:[
        {l:"D",n:"Subidas al Step 4 tiempos + Plancha con caminata a carpa",t:"hiit",tm:true,w:[
          {s:"4'",r:'15\" trabajo',p:'15\" pausa',i:'RPE 7'},{s:"4'",r:'15\" trabajo',p:'15\" pausa',i:'RPE 7'},
          {s:"5'",r:'20\" trabajo',p:'10\" pausa',i:'RPE 8'},{s:"5'",r:'20\" trabajo',p:'10\" pausa',i:'RPE 8'}]}]}]
@@ -306,7 +324,7 @@ const DATA = {phases:[
      {b:"Hipertrofia 2",c:"hip",ex:[
        {l:"C",n:"Remo Gorila con KB",t:"rir",w:HB},
        {l:"C1",n:"Bear crawl con desplante y tracción con banda",t:"rir",w:HB}]},
-     {b:"Acondicionamiento Físico — EMOM",c:"acon",ex:[
+     {b:"Acondicionamiento Físico · EMOM",c:"acon",ex:[
        {l:"D",n:"Baby burpee + Curl Martillo + Trineo con cajón 20 mts",t:"hiit",tm:true,w:[
          {s:5,r:'10 + 6'},{s:6,r:'10 + 8'},{s:7,r:'12 + 6'},{s:8,r:'12 + 8'}]}]}],
     B:[
@@ -315,11 +333,11 @@ const DATA = {phases:[
        {l:"B",n:"Remo invertido con piernas elevadas, fase exc. 3\"",t:"rir",w:[
          {s:3,r:'6/4/2',p:"2'",i:'RIR 3'},{s:3,r:'6/4/2',p:"2'",i:'RIR 3'},
          {s:3,r:'6/4/2',p:"2'",i:'RIR 2'},{s:3,r:'6/4/2',p:"2'",i:'RIR 2'}]},
-       {l:"B1",n:"Peso muerto asimétrico con Trap Bar (sobrecarga progresiva ascendente)",t:"rir",w:HB}]},
+       {l:"B1",n:"Peso muerto asimétrico con Trap Bar (sobrecarga progresiva ascendente)",t:"rir",ast:true,w:HB}]},
      {b:"Hipertrofia 2",c:"hip",ex:[
        {l:"C",n:"Sentadilla pistol con TRX",t:"rir",w:HB},
        {l:"C1",n:"Press Pall Off a 1 brazo",t:"rir",w:HAMRAP}]},
-     {b:"Acondicionamiento Físico — AMRAP",c:"acon",ex:[
+     {b:"Acondicionamiento Físico · AMRAP",c:"acon",ex:[
        {l:"D",n:"Tríceps con banda + Saltos a la soga + Escalera de coordinación + Caminata granjero doble",t:"hiit",tm:true,w:[
          {s:"5'",r:'8'},{s:"6'",r:'8'},{s:"7'",r:'10'},{s:"8'",r:'10'}]}]}],
     C:[
@@ -336,8 +354,8 @@ const DATA = {phases:[
          {s:3,r:'25\"',p:"2'",i:'RIR 2'},{s:3,r:'30\"',p:"2'",i:'RIR 2'}]}]},
      {b:"Acondicionamiento Físico",c:"acon",ex:[
        {l:"D",n:"Sprint con conos y COD",t:"hiit",tm:true,w:[
-         {s:"5 series",r:'1:30\" pausa',i:'RIR 1'},{s:"5 series",r:'1:30\" pausa',i:'RIR 1'},
-         {s:"6 series",r:'1:30\" pausa',i:'RIR 1'},{s:"6 series",r:'1:30\" pausa',i:'RIR 1'}]}]}]
+         {s:5,r:'1',p:"1:30",i:'RIR 1'},{s:5,r:'1',p:"1:30",i:'RIR 1'},
+         {s:6,r:'1',p:"1:30",i:'RIR 1'},{s:6,r:'1',p:"1:30",i:'RIR 1'}]}]}]
    }},
   /* ===================== FASE 3 ===================== */
   {name:"Fase 3", inicio:"", fin:"",
@@ -356,7 +374,7 @@ const DATA = {phases:[
      {b:"Hipertrofia 2",c:"hip",ex:[
        {l:"C",n:"Remo Renegado",t:"rir",w:HA},
        {l:"C1",n:"Dead Bug disociado con T-band + mancuernas",t:"rir",w:HB}]},
-     {b:"Acondicionamiento Físico — EMOM",c:"acon",ex:[
+     {b:"Acondicionamiento Físico · EMOM",c:"acon",ex:[
        {l:"D",n:"Kettlebell Swing + Squat Jump",t:"hiit",tm:true,w:[
          {s:4,r:'8'},{s:4,r:'8'},{s:5,r:'10'},{s:5,r:'10'}]}]}],
     B:[
@@ -369,7 +387,7 @@ const DATA = {phases:[
      {b:"Hipertrofia 2",c:"hip",ex:[
        {l:"C",n:"Sentadilla Frontal con Barra",t:"rir",w:HA},
        {l:"C1",n:"Plancha anti-rotación con lastre",t:"rir",w:HAMRAP}]},
-     {b:"Acondicionamiento Físico — HIIT",c:"acon",ex:[
+     {b:"Acondicionamiento Físico · HIIT",c:"acon",ex:[
        {l:"D",n:"Slam ball + Push press con mancuernas",t:"hiit",tm:true,w:[
          {s:"4'",r:'15\" trabajo',p:'15\" pausa',i:'RPE 7'},{s:"4'",r:'15\" trabajo',p:'15\" pausa',i:'RPE 7'},
          {s:"5'",r:'20\" trabajo',p:'10\" pausa',i:'RPE 8'},{s:"5'",r:'20\" trabajo',p:'10\" pausa',i:'RPE 8'}]}]}],
@@ -391,17 +409,91 @@ const DATA = {phases:[
    }}
 ]};
 
+
+/* ############### MESOCICLO 5 (enero y febrero) ############### */
+// rir(series, [reps sem 1..4]): pausa 2', RIR 3/3/2/2
+const rir = (n,reps) => reps.map((r,i)=>({s:n,r,p:"2'",i:i<2?'RIR 3':'RIR 2'}));
+const R_A=['8','8/8/6','8/6/6','6/6/6'], R_B=['8','8/8/10','8/10/10','10/10/10'],
+      R_B10=['8','8/8/10','8/10/10','10'], R_AM=['AMRAP','AMRAP','AMRAP','AMRAP'];
+const APROX={A:["Aproximación con elemento x12/10/8"],B:["Aproximación con elemento x12/10/8"],C:["Aproximación con elemento x12/10/8"]};
+const sesion = (A,B,B1,C,C1) => [
+  {b:"Bloque de Fuerza",c:"fuerza",ex:[{l:"A",t:"pct",...A}]},
+  {b:"Hipertrofia 1",c:"hip",ex:[{l:"B",t:"rir",...B},{l:"B1",t:"rir",...B1}]},
+  {b:"Hipertrofia 2",c:"hip",ex:[{l:"C",t:"rir",...C},{l:"C1",t:"rir",...C1}]}];
+const MESO5 = {phases:[
+  {name:"Fase 1", inicio:"22/12", fin:"22/1",
+   rm:[{k:"Back/Front Squat",lift:"110°"},{k:"Bench Press"},{k:"Deadlift Trap Bar"}],
+   prep:APROX,
+   principal:{A:"Rumano con Barra / Trap / Convencional",B:"Bench Press",C:"Sentadilla Barra Atrás"},
+   sessions:{
+    A:sesion(
+      {n:"Peso Muerto Convencional con Trap Bar",w:PCT1},
+      {n:"Sentadilla búlgara con peso por arriba con mancuerna",w:rir(3,R_A)},
+      {n:"Push Press Landmine a 1 brazo + 2° tiempo",w:rir(3,R_A)},
+      {n:"Remo Renegado con mancuerna",w:rir(2,R_A)},
+      {n:"Hollow con disco en manos",w:rir(3,R_AM)}),
+    B:sesion(
+      {n:"Press Banco Plano + retracción escapular",w:PCT1},
+      {n:"Chin up + iso hold 3\"",w:rir(3,['6/4/2','6/4/4','6/6/4','6/6/6'])},
+      {n:"Rumano asimétrico con mancuernas",w:rir(3,R_A)},
+      {n:"Paso al cajón + elevación de disco",w:rir(2,R_B10)},
+      {n:"Chop con banda desde posición dividida",w:rir(2,R_B10)}),
+    C:sesion(
+      {n:"Sentadilla Barra Atrás + Abducción con banda en pierna lateral",w:PCT1},
+      {n:"Remo con barra tumbado",w:rir(3,R_A)},
+      {n:"Hip Thrust con Barra",w:rir(3,R_A)},
+      {n:"Push up con despegue con banda de resistencia",w:rir(2,['6','6/6/8','6/8/8','8'])},
+      {n:"Plancha Frontal con tracción",w:rir(2,R_A)})
+   }},
+  {name:"Fase 2", inicio:"23/1", fin:"23/2",
+   rm:[{k:"Back/Front Squat"},{k:"Bench Press"},{k:"Deadlift Trap Bar"}],
+   prep:APROX,
+   principal:{A:"Deadlift con Barra",B:"Bench Press",C:"Sentadilla Landmine"},
+   sessions:{
+    A:sesion(
+      {n:"Peso Muerto convencional con Trap Bar + Saltos horizontales a 1 pierna x3",w:PCT2},
+      {n:"Sentadilla búlgara bilateral + 3\" iso hold",w:rir(3,R_B)},
+      {n:"Press Militar con barra",w:rir(3,R_B)},
+      {n:"Remo con mancuerna a un brazo a pared",w:rir(3,R_B)},
+      {n:"Bear crawl con desplante y tracción lateral",w:rir(3,R_B)}),
+    B:sesion(
+      {n:"Press Banco Plano + Movilidad dorsal al banco",w:PCT2},
+      {n:"Remo invertido a 1 pierna (mitad de serie, cambio de pierna)",w:rir(3,R_B)},
+      {n:"Peso muerto con desplante con KB",ast:true,w:rir(3,R_B)}, // ast: asteriscos del PDF
+      {n:"Sentadilla pistol con TRX",w:rir(2,R_B)},
+      {n:"Plancha 2.0 con lastre",w:rir(2,R_AM)}),
+    C:sesion(
+      {n:"Sentadilla Back Squat + Broad jump x3",w:PCT2},
+      {n:"Chin up desde cajón, fase excéntrica 5\", toma prona (si sale bien, rediseñar repes y hacer completo)",w:rir(3,R_B)},
+      {n:"Hip Thrust B-stance con Barra",w:rir(3,R_B)},
+      {n:"Triple Amenaza en Landmine + Slam Ball arrodillado",w:rir(2,['5/3/1','5/3/3','5/5/3','5/5/5'])},
+      {n:"Dead bug con banda, iso hold + disco pesado en piernas extendidas",w:rir(2,['15"','20"','25"','30"'])})
+   }}
+]};
+
+// Cada plan guarda sus datos por separado. Para sumar otro: agregarlo acá.
+const PLANS = {
+  meso5:{name:"Mesociclo 5",data:MESO5},
+  meso4:{name:"Mesociclo 4",data:MESO4}
+};
+
 /* ============ ESTADO ============ */
 function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
-const STORE_KEY='meso4';
-let store = JSON.parse(lsGet(STORE_KEY) || '{}');
-if(!store.log) store.log = {};
-if(!store.notes) store.notes = {};
-if(!store.rm) store.rm = {};
-if(!store.nav) store.nav = {p:0,s:'A',w:0};
-let cur = {p:store.nav.p ?? 0, s:store.nav.s ?? 'A', w:store.nav.w ?? 0};
+let STORE_KEY = PLANS[lsGet('mesoPlan')] ? lsGet('mesoPlan') : 'meso5';
+let DATA, store, cur;
+function loadPlan(key){
+  STORE_KEY=key; DATA=PLANS[key].data;
+  try{ store=JSON.parse(lsGet(key)||'{}')||{}; }catch(e){ store={}; }
+  store.log=store.log||{}; store.notes=store.notes||{}; store.rm=store.rm||{};
+  cur=Object.assign({p:0,s:'A',w:0},store.nav);
+  if(!DATA.phases[cur.p]) cur.p=0;
+  document.getElementById('planTitle').textContent=PLANS[key].name;
+  document.getElementById('planSel').innerHTML=Object.keys(PLANS).map(k=>
+    `<option value="${k}" ${k===key?'selected':''}>${PLANS[k].name.replace('Mesociclo','Meso')}</option>`).join('');
+}
+function setPlan(key){ lsSet('mesoPlan',key); loadPlan(key); render(); scrollTop(); }
 
 function save(){
   store.nav = cur;
@@ -438,7 +530,7 @@ function render(){
   const blocks = ph.sessions[cur.s];
   let html='';
 
-  html += `<details class="fold"><summary>Tabla de RM <span class="ar">›</span></summary><div class="body">
+  html += `<details class="fold" id="foldRM"><summary>Tabla de RM <span class="ar">›</span></summary><div class="body">
     <div class="rmgrid">${ph.rm.map((r,i)=>{
       const key=`${cur.p}-${i}`, val=store.rm[key]||'', est=epley(val);
       return `<div class="rmcell"><label>${escH(r.k)}${r.lift?' '+r.lift:''}</label>
@@ -448,7 +540,7 @@ function render(){
     <div style="font-size:11px;color:var(--dim);margin-top:9px">Comenzá siempre con un 10% menos de tu RM. 1RM estimado (Epley).</div>
   </div></details>`;
 
-  html += `<details class="fold"><summary>Preparación al movimiento <span class="ar">›</span></summary><div class="body">
+  html += `<details class="fold" id="foldPrep"><summary>Preparación al movimiento <span class="ar">›</span></summary><div class="body">
     <div class="prep-line">Masaje miofascial 1′ con Foam Roll / Lacrosse Ball</div>
     <div class="prep-line">Entrada en calor de la sesión durante 3′</div>
     <div class="prep-sub">Movilidad · Sesión ${cur.s}</div>
@@ -492,7 +584,10 @@ function render(){
     html += `</div>`;
   });
 
-  document.getElementById('app').innerHTML = html;
+  const app=document.getElementById('app');
+  const open=[...app.querySelectorAll('details[open]')].map(x=>x.id);
+  app.innerHTML = html;
+  open.forEach(id=>{ const x=document.getElementById(id); if(x) x.open=true; });
 
   const dayDone = total>0 && done===total;
   const fb=document.getElementById('finishBtn');
@@ -510,13 +605,15 @@ function renderLog(e,wk,lg){
   }
   let n = parseInt(wk.s); if(isNaN(n)) n=3; if(n<1) n=1; if(n>6) n=6;
   const parts = String(wk.r).includes('/') ? String(wk.r).split('/').map(x=>x.trim()) : null;
+  // Si el plan da más valores de reps que series, los extra van como opcionales
+  const total = parts ? Math.max(n,parts.length) : n;
   let rows='';
-  for(let i=0;i<n;i++){
+  for(let i=0;i<total;i++){
     const st=lg.sets[i]||{};
     let rt = parts ? (parts[i]||parts[parts.length-1]) : String(wk.r);
     const ph = (rt && rt.length<=4) ? rt : 'reps';
     rows+=`<div class="setrow">
-      <span class="setlbl">Serie ${i+1}</span>
+      <span class="setlbl">Serie ${i+1}${e.ast&&i>=3-cur.w?' <span class="ast">*</span>':''}${i>=n?'<small>opcional</small>':''}</span>
       <input class="ipt" inputmode="decimal" placeholder="kg" value="${escH(st.kg||'')}" oninput="setSet('${e.l}',${i},'kg',this.value)">
       <input class="ipt" placeholder="${escH(ph)}" value="${escH(st.reps||'')}" oninput="setSet('${e.l}',${i},'reps',this.value)">
     </div>`;
@@ -565,14 +662,38 @@ function toggleDayComplete(){
   render();
 }
 function resetAll(){
-  if(confirm('¿Borrar todo tu progreso, notas y RM guardados? Esta acción no se puede deshacer.')){
-    lsDel(STORE_KEY);
-    store={log:{},notes:{},rm:{},nav:{p:0,s:'A',w:0}};
-    cur={p:0,s:'A',w:0}; render();
+  if(confirm('¿Borrar todo el progreso, notas y RM del '+PLANS[STORE_KEY].name+'? Los otros planes no se tocan. Esta acción no se puede deshacer.')){
+    lsDel(STORE_KEY); loadPlan(STORE_KEY); render();
   }
 }
 
+/* ============ CRONÓMETRO DE PAUSAS ============ */
+// Cuenta desde cero hasta que lo parás. Usa la hora de inicio, así sigue bien
+// aunque se bloquee el celular o se cambie de sesión.
+let restStart = parseInt(lsGet('mesoRest'),10) || 0;
+if(Date.now()-restStart > 3600000) restStart=0; // olvidado hace más de 1 hora
+let restElapsed=0;
+function drawRest(){
+  if(restStart) restElapsed=Math.max(0,Date.now()-restStart);
+  const sec=Math.floor(restElapsed/1000);
+  document.getElementById('restTime').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+  document.getElementById('restLbl').textContent=restStart?'Parar':(restElapsed?'Nueva pausa':'Iniciar pausa');
+  document.getElementById('restBtn').classList.toggle('run',!!restStart);
+}
+function toggleRest(){
+  if(restStart){ drawRest(); restStart=0; lsDel('mesoRest'); }
+  else { restStart=Date.now(); lsSet('mesoRest',String(restStart)); }
+  drawRest();
+}
+setInterval(()=>{ if(restStart) drawRest(); },250);
+document.addEventListener('visibilitychange',drawRest);
+
+loadPlan(STORE_KEY);
 render();
+drawRest();
+
+// Copia local de la app para abrirla sin conexión
+if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
